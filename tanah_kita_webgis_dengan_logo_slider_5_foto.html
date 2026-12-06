@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TANAH KITA — Portal WebGIS Tata Ruang & Pertanahan</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            skybrand: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              200: '#bae6fd',
+              300: '#7dd3fc',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              900: '#0c4a6e',
+              950: '#082f49'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    crossorigin=""
+  />
+
+  <style>
+    html {
+      scroll-behavior: smooth;
+    }
+    #map {
+      height: 540px;
+      width: 100%;
+      z-index: 1;
+    }
+    @media (max-width: 768px) {
+      #map {
+        height: 400px;
+      }
+    }
+    .leaflet-popup-content-wrapper {
+      border-radius: 12px;
+      box-shadow: 0 10px 25px rgba(2, 132, 199, 0.14);
+    }
+  </style>
+</head>
+<body class="bg-skybrand-50/60 text-slate-800 antialiased selection:bg-skybrand-200 selection:text-skybrand-900">
+
+  <!-- Navbar / Beranda Atas -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-skybrand-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <a href="#beranda" class="flex items-center gap-3">
+        <!-- Foto Logo Aplikasi -->
+        <img
+          id="logo-foto"
+          src="./AH.jpeg"
+          alt="Logo Aplikasi TANAH KITA"
+          class="w-10 h-10 rounded-xl object-cover border border-skybrand-200 shadow-sm bg-skybrand-100"
+          onerror="this.src='https://placehold.co/120x120/0284c7/ffffff?text=TK';"
+        />
+        <div>
+          <div class="font-extrabold text-lg tracking-tight text-skybrand-900 leading-none">
+            TANAH KITA
+          </div>
+          <div class="text-[11px] font-medium text-skybrand-600 mt-0.5">
+            Sistem Informasi Geografis Pertanahan &amp; Tata Ruang
+          </div>
+        </div>
+      </a>
+
+      <nav class="hidden md:flex items-center gap-6 text-sm font-semibold text-slate-600">
+        <a href="#beranda" class="hover:text-skybrand-600 transition">Beranda</a>
+        <a href="#peta-interaktif" class="hover:text-skybrand-600 transition">Peta WebGIS</a>
+        <a href="#fitur-utama" class="hover:text-skybrand-600 transition">Fitur</a>
+        <a href="#panduan" class="hover:text-skybrand-600 transition">Panduan</a>
+      </nav>
+
+      <a
+        href="#peta-interaktif"
+        class="px-4 py-2 rounded-xl bg-skybrand-600 hover:bg-skybrand-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition"
+      >
+        Buka Peta
+      </a>
+    </div>
+  </header>
+
+  <!-- Section Beranda -->
+  <section id="beranda" class="bg-gradient-to-b from-white via-skybrand-50/70 to-skybrand-100/50 border-b border-skybrand-100">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-14 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+      <div class="lg:col-span-7 space-y-5">
+        <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-skybrand-100 text-skybrand-700 text-xs font-bold tracking-wide">
+          <span class="w-2 h-2 rounded-full bg-skybrand-500"></span>
+          PORTAL WEBGIS • HTML, CSS, JS &amp; LEAFLET
+        </span>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold text-skybrand-900 tracking-tight leading-tight">
+          TANAH KITA
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-600 leading-relaxed max-w-2xl">
+          Platform peta digital interaktif untuk memantau zona pemanfaatan ruang, kesesuaian lahan, dan titik fasilitas kawasan secara cepat, jelas, dan mudah diakses dari perangkat apa pun.
+        </p>
+
+        <div class="flex flex-wrap gap-3 pt-1">
+          <a
+            href="#peta-interaktif"
+            class="px-5 py-3 rounded-xl bg-skybrand-600 hover:bg-skybrand-700 text-white font-semibold text-sm shadow-sm transition"
+          >
+            Jelajahi Peta Sekarang
+          </a>
+          <a
+            href="#panduan"
+            class="px-5 py-3 rounded-xl bg-white hover:bg-skybrand-50 text-skybrand-700 border border-skybrand-200 font-semibold text-sm transition"
+          >
+            Cara Penggunaan
+          </a>
+        </div>
+      </div>
+
+      <!-- Satu Elemen Slider 5 Foto di Beranda + Ringkasan Statistik -->
+      <div class="lg:col-span-5 space-y-4">
+        <div class="relative rounded-2xl overflow-hidden border border-skybrand-200 shadow-md bg-skybrand-950 select-none">
+          <!-- Track geser horizontal (5 foto di dalam 1 elemen) -->
+          <div
+            id="beranda-slider-track"
+            class="flex transition-transform duration-300 ease-out"
+            style="transform: translateX(0%);"
+          >
+            <!-- Foto 1 (Pertama): Ayo Cek Bidang Tanah Mu -->
+            <div class="min-w-full relative">
+              <img
+                src="./AWWWWW.jpeg"
+                alt="Ayo Cek Bidang Tanah Mu"
+                onclick="bukaLightbox('./AWWWWW.jpeg', 'Ayo Cek Bidang Tanah Mu')"
+                class="w-full h-56 sm:h-64 object-cover cursor-pointer"
+                onerror="this.src='https://placehold.co/900x480/0c4a6e/e0f2fe?text=Ayo+Cek+Bidang+Tanah+Mu';"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-skybrand-950/90 via-skybrand-950/20 to-transparent flex items-end p-4 pb-10">
+                <div class="text-white">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Foto 1 / 5 • Geser untuk foto berikutnya
+                  </div>
+                  <div class="text-sm sm:text-base font-bold leading-snug">
+                    Ayo Cek Bidang Tanah Mu
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Foto 2 -->
+            <div class="min-w-full relative">
+              <img
+                src="./AW.jpeg"
+                alt="Jaga Lahan Jaga Masa Depan"
+                onclick="bukaLightbox('./AW.jpeg', 'Jaga Lahan Jaga Masa Depan')"
+                class="w-full h-56 sm:h-64 object-cover cursor-pointer"
+                onerror="this.src='https://placehold.co/900x480/0c4a6e/e0f2fe?text=Jaga+Lahan+Jaga+Masa+Depan';"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-skybrand-950/90 via-skybrand-950/20 to-transparent flex items-end p-4 pb-10">
+                <div class="text-white">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Foto 2 / 5 • Geser untuk foto berikutnya
+                  </div>
+                  <div class="text-sm sm:text-base font-bold leading-snug">
+                    Jaga Lahan Jaga Masa Depan
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Foto 3 -->
+            <div class="min-w-full relative">
+              <img
+                src="./WhatsApp Image 2026-12-07 at 00.30.17.jpeg"
+                alt="Bersama Menjaga Tanah Indonesia"
+                onclick="bukaLightbox('./WhatsApp Image 2026-12-07 at 00.30.17.jpeg', 'Bersama Menjaga Tanah Indonesia')"
+                class="w-full h-56 sm:h-64 object-cover cursor-pointer"
+                onerror="this.src='https://placehold.co/900x480/0c4a6e/e0f2fe?text=Bersama+Menjaga+Tanah+Indonesia';"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-skybrand-950/90 via-skybrand-950/20 to-transparent flex items-end p-4 pb-10">
+                <div class="text-white">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Foto 3 / 5 • Geser untuk foto berikutnya
+                  </div>
+                  <div class="text-sm sm:text-base font-bold leading-snug">
+                    Bersama Menjaga Tanah Indonesia
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Foto 4 -->
+            <div class="min-w-full relative">
+              <img
+                src="./WhatsApp Image 2026-12-07 at 00.30.18.jpeg"
+                alt="Petaka Tanah Kenali Batasnya"
+                onclick="bukaLightbox('./WhatsApp Image 2026-12-07 at 00.30.18.jpeg', 'Petaka Tanah Kenali Batasnya')"
+                class="w-full h-56 sm:h-64 object-cover cursor-pointer"
+                onerror="this.src='https://placehold.co/900x480/0c4a6e/e0f2fe?text=Petaka+Tanah+Kenali+Batasnya';"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-skybrand-950/90 via-skybrand-950/20 to-transparent flex items-end p-4 pb-10">
+                <div class="text-white">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Foto 4 / 5 • Geser untuk foto berikutnya
+                  </div>
+                  <div class="text-sm sm:text-base font-bold leading-snug">
+                    Petaka Tanah Kenali Batasnya
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Foto 5 -->
+            <div class="min-w-full relative">
+              <img
+                src="./WhatsApp ImageAWWW.jpeg"
+                alt="Informasi Terbuka untuk Semua"
+                onclick="bukaLightbox('./WhatsApp ImageAWWW.jpeg', 'Informasi Terbuka untuk Semua')"
+                class="w-full h-56 sm:h-64 object-cover cursor-pointer"
+                onerror="this.src='https://placehold.co/900x480/0c4a6e/e0f2fe?text=Informasi+Terbuka+untuk+Semua';"
+              />
+              <div class="pointer-events-none absolute inset-0 bg-gradient-to-t from-skybrand-950/90 via-skybrand-950/20 to-transparent flex items-end p-4 pb-10">
+                <div class="text-white">
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                    Foto 5 / 5 • Geser untuk foto berikutnya
+                  </div>
+                  <div class="text-sm sm:text-base font-bold leading-snug">
+                    Informasi Terbuka untuk Semua
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tombol Geser Kiri & Kanan -->
+          <button
+            type="button"
+            onclick="geserSlide(-1)"
+            aria-label="Foto sebelumnya"
+            class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-skybrand-900 font-bold shadow flex items-center justify-center transition"
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            onclick="geserSlide(1)"
+            aria-label="Foto berikutnya"
+            class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/85 hover:bg-white text-skybrand-900 font-bold shadow flex items-center justify-center transition"
+          >
+            ›
+          </button>
+
+          <!-- Indikator Titik 1-5 -->
+          <div class="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-2">
+            <button type="button" onclick="keSlide(0)" class="slider-dot w-5 h-2.5 rounded-full bg-white transition"></button>
+            <button type="button" onclick="keSlide(1)" class="slider-dot w-2.5 h-2.5 rounded-full bg-white/45 transition"></button>
+            <button type="button" onclick="keSlide(2)" class="slider-dot w-2.5 h-2.5 rounded-full bg-white/45 transition"></button>
+            <button type="button" onclick="keSlide(3)" class="slider-dot w-2.5 h-2.5 rounded-full bg-white/45 transition"></button>
+            <button type="button" onclick="keSlide(4)" class="slider-dot w-2.5 h-2.5 rounded-full bg-white/45 transition"></button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-white rounded-2xl p-4 border border-skybrand-100 shadow-sm">
+            <div class="text-xs font-semibold text-skybrand-600 uppercase">Total Zona Terpetakan</div>
+            <div id="stat-jumlah-zona" class="text-2xl sm:text-3xl font-extrabold text-skybrand-900 mt-1">0</div>
+            <div class="text-xs text-slate-500 mt-1">Poligon rencana &amp; tutupan lahan</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-skybrand-100 shadow-sm">
+            <div class="text-xs font-semibold text-skybrand-600 uppercase">Luas Tampil (Ha)</div>
+            <div id="stat-luas-ha" class="text-2xl sm:text-3xl font-extrabold text-skybrand-900 mt-1">0 Ha</div>
+            <div class="text-xs text-slate-500 mt-1">Akumulasi filter aktif</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-skybrand-100 shadow-sm">
+            <div class="text-xs font-semibold text-skybrand-600 uppercase">Titik Lokasi</div>
+            <div id="stat-jumlah-titik" class="text-2xl sm:text-3xl font-extrabold text-skybrand-900 mt-1">0</div>
+            <div class="text-xs text-slate-500 mt-1">Marker sarana &amp; pantauan</div>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-skybrand-100 shadow-sm">
+            <div class="text-xs font-semibold text-skybrand-600 uppercase">Basemap Aktif</div>
+            <div id="stat-basemap" class="text-base sm:text-lg font-extrabold text-skybrand-900 mt-1.5">OpenStreetMap</div>
+            <div class="text-xs text-slate-500 mt-1">Bisa diganti lewat kontrol peta</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Modal Lightbox untuk Melihat Foto Penuh -->
+  <div
+    id="foto-lightbox"
+    onclick="tutupLightbox(event)"
+    class="fixed inset-0 z-50 hidden bg-slate-950/80 p-4 flex items-center justify-center"
+  >
+    <div class="bg-white rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-skybrand-200">
+      <div class="px-4 py-3 bg-skybrand-900 text-white flex items-center justify-between">
+        <span id="lightbox-judul" class="text-sm font-bold">Pratinjau Foto</span>
+        <button
+          type="button"
+          onclick="tutupLightbox()"
+          class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-semibold"
+        >
+          Tutup ✕
+        </button>
+      </div>
+      <div class="p-3 bg-slate-900 flex items-center justify-center">
+        <img
+          id="lightbox-img"
+          src=""
+          alt="Pratinjau Foto"
+          class="max-h-[70vh] w-auto max-w-full rounded-xl object-contain"
+        />
+      </div>
+    </div>
+  </div>
+
+  <!-- Section Peta WebGIS Interaktif -->
+  <main id="peta-interaktif" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <h2 class="text-2xl font-extrabold text-skybrand-900">Peta Interaktif TANAH KITA</h2>
+        <p class="text-sm text-slate-600">
+          Klik zona atau titik marker untuk melihat detail informasi, gunakan filter kategori, atau aktifkan alat ukur jarak.
+        </p>
+      </div>
+
+      <!-- Toolbar Cepat -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          id="btn-reset-view"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-white hover:bg-skybrand-50 text-skybrand-700 border border-skybrand-200 text-xs font-semibold transition"
+        >
+          Reset Tampilan
+        </button>
+        <button
+          id="btn-my-location"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-white hover:bg-skybrand-50 text-skybrand-700 border border-skybrand-200 text-xs font-semibold transition"
+        >
+          Lokasi Saya
+        </button>
+        <button
+          id="btn-measure"
+          type="button"
+          class="px-3.5 py-2 rounded-xl bg-skybrand-600 hover:bg-skybrand-700 text-white text-xs font-semibold transition"
+        >
+          Ukur Jarak (2 Klik)
+        </button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Panel Kontrol & Daftar Layer -->
+      <aside class="lg:col-span-4 bg-white rounded-2xl border border-skybrand-100 shadow-sm p-5 space-y-5">
+        <div>
+          <label for="search-input" class="block text-xs font-bold uppercase tracking-wider text-skybrand-800 mb-2">
+            Cari Zona atau Lokasi
+          </label>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Contoh: Permukiman, Pertanian, Pasar..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-skybrand-50/60 border border-skybrand-200 text-sm focus:outline-none focus:ring-2 focus:ring-skybrand-400"
+          />
+        </div>
+
+        <div>
+          <label for="category-filter" class="block text-xs font-bold uppercase tracking-wider text-skybrand-800 mb-2">
+            Filter Kategori Zona
+          </label>
+          <select
+            id="category-filter"
+            class="w-full px-3.5 py-2.5 rounded-xl bg-skybrand-50/60 border border-skybrand-200 text-sm focus:outline-none focus:ring-2 focus:ring-skybrand-400"
+          >
+            <option value="ALL">Semua Kategori</option>
+            <option value="Permukiman">Permukiman</option>
+            <option value="Pertanian">Pertanian &amp; Lahan Terbuka</option>
+            <option value="Fasilitas">Komersial &amp; Fasilitas Umum</option>
+            <option value="Lindung">Kawasan Lindung / Sempadan</option>
+          </select>
+        </div>
+
+        <!-- Kontrol Layer & Transparansi -->
+        <div class="space-y-3 pt-2 border-t border-skybrand-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-skybrand-800">
+            Kontrol Layer &amp; Tampilan
+          </div>
+
+          <label class="flex items-center justify-between text-sm text-slate-700 cursor-pointer">
+            <span>Layer Zona Lahan (Polygon)</span>
+            <input id="toggle-zones" type="checkbox" checked class="w-4 h-4 accent-skybrand-600 rounded" />
+          </label>
+
+          <label class="flex items-center justify-between text-sm text-slate-700 cursor-pointer">
+            <span>Layer Titik Lokasi (Marker)</span>
+            <input id="toggle-markers" type="checkbox" checked class="w-4 h-4 accent-skybrand-600 rounded" />
+          </label>
+
+          <div>
+            <div class="flex justify-between text-xs text-slate-600 mb-1">
+              <span>Transparansi Zona</span>
+              <span id="opacity-label" class="font-semibold text-skybrand-700">55%</span>
+            </div>
+            <input
+              id="opacity-slider"
+              type="range"
+              min="15"
+              max="90"
+              value="55"
+              class="w-full accent-skybrand-600 cursor-pointer"
+            />
+          </div>
+        </div>
+
+        <!-- Legenda Warna -->
+        <div class="space-y-2 pt-2 border-t border-skybrand-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-skybrand-800">
+            Legenda Zona
+          </div>
+          <div class="grid grid-cols-2 gap-2 text-xs text-slate-700">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-sky-500 inline-block"></span>
+              <span>Permukiman</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-emerald-500 inline-block"></span>
+              <span>Pertanian</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-amber-500 inline-block"></span>
+              <span>Komersial/Fasos</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded bg-cyan-600 inline-block"></span>
+              <span>Lindung/Sempadan</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daftar Hasil / Inspector -->
+        <div class="space-y-2 pt-2 border-t border-skybrand-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-skybrand-800">
+            Daftar Zona &amp; Titik (<span id="result-count">0</span>)
+          </div>
+          <div id="feature-list" class="max-h-56 overflow-y-auto space-y-2 pr-1"></div>
+        </div>
+      </aside>
+
+      <!-- Wadah Peta & Status Bar -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-skybrand-100 shadow-sm overflow-hidden">
+        <div id="map"></div>
+
+        <!-- Inspector Detail Fitur Terpilih -->
+        <div id="inspector-box" class="p-4 bg-skybrand-50/70 border-t border-skybrand-100">
+          <div class="text-xs font-bold uppercase tracking-wider text-skybrand-700">
+            Detail Objek Terpilih
+          </div>
+          <p id="inspector-content" class="text-sm text-slate-600 mt-1">
+            Klik salah satu zona atau titik marker pada peta untuk menampilkan informasi lengkap di sini.
+          </p>
+        </div>
+
+        <!-- Status Bar Koordinat & Pengukuran -->
+        <div class="px-4 py-2.5 bg-skybrand-900 text-sky-100 text-xs flex flex-wrap items-center justify-between gap-2">
+          <div id="measure-status" class="font-medium">
+            Mode normal • Klik objek untuk info
+          </div>
+          <div id="coord-readout" class="font-mono">
+            Lat: -7.79560 | Lng: 110.36950
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Section Fitur Utama -->
+  <section id="fitur-utama" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+    <h2 class="text-2xl font-extrabold text-skybrand-900 mb-6">Elemen &amp; Fitur WebGIS</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div class="bg-white p-5 rounded-2xl border border-skybrand-100 shadow-sm">
+        <div class="w-9 h-9 rounded-lg bg-skybrand-100 text-skybrand-700 font-bold flex items-center justify-center mb-3">1</div>
+        <h3 class="font-bold text-skybrand-900">Multi-Basemap</h3>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          Beralih antara peta jalan OpenStreetMap, tampilan bersih Carto Light, dan citra satelit Esri.
+        </p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-skybrand-100 shadow-sm">
+        <div class="w-9 h-9 rounded-lg bg-skybrand-100 text-skybrand-700 font-bold flex items-center justify-center mb-3">2</div>
+        <h3 class="font-bold text-skybrand-900">Layer &amp; Opacity</h3>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          Aktifkan atau sembunyikan layer polygon zona serta marker titik, lengkap dengan pengatur transparansi.
+        </p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-skybrand-100 shadow-sm">
+        <div class="w-9 h-9 rounded-lg bg-skybrand-100 text-skybrand-700 font-bold flex items-center justify-center mb-3">3</div>
+        <h3 class="font-bold text-skybrand-900">Ukur Jarak 2 Titik</h3>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          Hitung estimasi jarak lurus (meter/kilometer) langsung di atas peta hanya dengan dua kali klik.
+        </p>
+      </div>
+
+      <div class="bg-white p-5 rounded-2xl border border-skybrand-100 shadow-sm">
+        <div class="w-9 h-9 rounded-lg bg-skybrand-100 text-skybrand-700 font-bold flex items-center justify-center mb-3">4</div>
+        <h3 class="font-bold text-skybrand-900">Pencarian &amp; Filter</h3>
+        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+          Saring zona berdasarkan nama maupun kategori pemanfaatan ruang secara instan.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section Panduan Singkat -->
+  <section id="panduan" class="bg-white border-t border-skybrand-100 py-10">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <h2 class="text-2xl font-extrabold text-skybrand-900 mb-4">Panduan Singkat Penggunaan</h2>
+      <ol class="list-decimal list-inside space-y-2 text-sm text-slate-700">
+        <li>Gunakan kotak <strong>Cari Zona atau Lokasi</strong> atau <strong>Filter Kategori Zona</strong> di panel kiri untuk menyaring data.</li>
+        <li>Klik nama item di daftar atau langsung klik area/marker di peta untuk melihat detail atribut dan melakukan zoom.</li>
+        <li>Tekan tombol <strong>Ukur Jarak (2 Klik)</strong> lalu klik titik awal dan titik tujuan di peta untuk menghitung jarak.</li>
+        <li>Gunakan tombol <strong>Lokasi Saya</strong> untuk mengarahkan peta ke posisi GPS perangkat (jika izin lokasi diizinkan).</li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-skybrand-950 text-sky-200 py-6 text-center text-xs">
+    <div class="max-w-7xl mx-auto px-4">
+      <strong>TANAH KITA</strong> — Aplikasi WebGIS Berbasis HTML, CSS, JavaScript &amp; Leaflet.js
+    </div>
+  </footer>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    crossorigin=""
+  ></script>
+
+  <script>
+    // 1. DATA CONTOH ZONA & TITIK
+    const dataZonaGeoJSON = {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {
+            nama: 'Blok Permukiman Utara',
+            kategori: 'Permukiman',
+            luasHa: 18.4,
+            status: 'Zona Pengembangan Hunian',
+            keterangan: 'Kawasan hunian teratur dengan akses jalan lingkungan memadai.'
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [110.356, -7.784],
+              [110.369, -7.784],
+              [110.369, -7.793],
+              [110.356, -7.793],
+              [110.356, -7.784]
+            ]]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            nama: 'Sawah Produktif Barat',
+            kategori: 'Pertanian',
+            luasHa: 24.8,
+            status: 'Lahan Pertanian Berkelanjutan',
+            keterangan: 'Area persawahan beririgasi yang perlu dijaga fungsi lahannya.'
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [110.343, -7.792],
+              [110.356, -7.792],
+              [110.356, -7.804],
+              [110.343, -7.804],
+              [110.343, -7.792]
+            ]]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            nama: 'Koridor Niaga & Layanan',
+            kategori: 'Fasilitas',
+            luasHa: 9.6,
+            status: 'Perdagangan & Jasa',
+            keterangan: 'Pusat aktivitas ekonomi lokal, pertokoan, dan fasilitas publik.'
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [110.369, -7.793],
+              [110.381, -7.793],
+              [110.381, -7.802],
+              [110.369, -7.802],
+              [110.369, -7.793]
+            ]]
+          }
+        },
+        {
+          type: 'Feature',
+          properties: {
+            nama: 'Sempadan Sungai & Ruang Hijau',
+            kategori: 'Lindung',
+            luasHa: 12.2,
+            status: 'Kawasan Perlindungan Setempat',
+            keterangan: 'Buffer alami aliran sungai dan ruang terbuka hijau penyangga.'
+          },
+          geometry: {
+            type: 'Polygon',
+            coordinates: [[
+              [110.356, -7.793],
+              [110.369, -7.793],
+              [110.369, -7.803],
+              [110.356, -7.803],
+              [110.356, -7.793]
+            ]]
+          }
+        }
+      ]
+    };
+
+    const dataTitikLokasi = [
+      {
+        id: 'T-01',
+        nama: 'Pos Pantau Tata Ruang 01',
+        kategori: 'Fasilitas',
+        lat: -7.7885,
+        lng: 110.3625,
+        keterangan: 'Titik survei lapangan batas blok permukiman dan akses utama.'
+      },
+      {
+        id: 'T-02',
+        nama: 'Saluran Irigasi Primer',
+        kategori: 'Pertanian',
+        lat: -7.7975,
+        lng: 110.3495,
+        keterangan: 'Titik pantau debit air untuk kawasan pertanian produktif.'
+      },
+      {
+        id: 'T-03',
+        nama: 'Simpul Layanan Warga',
+        kategori: 'Fasilitas',
+        lat: -7.7975,
+        lng: 110.3750,
+        keterangan: 'Area pelayanan publik dan akses transportasi lingkungan.'
+      }
+    ];
+
+    // 2. INISIALISASI PETA & BASEMAP
+    const INITIAL_CENTER = [-7.794, 110.362];
+    const INITIAL_ZOOM = 14;
+
+    const map = L.map('map', {
+      center: INITIAL_CENTER,
+      zoom: INITIAL_ZOOM
+    });
+
+    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    });
+
+    const cartoLightLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap &copy; CARTO'
+    });
+
+    const esriSatLayer = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+      {
+        maxZoom: 19,
+        attribution: 'Tiles &copy; Esri'
+      }
+    );
+
+    osmLayer.addTo(map);
+
+    const baseMaps = {
+      'OpenStreetMap': osmLayer,
+      'Carto Light': cartoLightLayer,
+      'Citra Satelit Esri': esriSatLayer
+    };
+
+    L.control.layers(baseMaps, null, { position: 'topright' }).addTo(map);
+    L.control.scale({ metric: true, imperial: false, position: 'bottomleft' }).addTo(map);
+
+    map.on('baselayerchange', (e) => {
+      document.getElementById('stat-basemap').textContent = e.name;
+    });
+
+    // 3. WARNA, LAYER POLYGON & LAYER MARKER
+    let currentOpacity = 0.55;
+    const zoneLayerGroup = L.layerGroup().addTo(map);
+    const markerLayerGroup = L.layerGroup().addTo(map);
+
+    function getCategoryColor(kategori) {
+      switch (kategori) {
+        case 'Permukiman':
+          return { stroke: '#0284c7', fill: '#0ea5e9' };
+        case 'Pertanian':
+          return { stroke: '#059669', fill: '#10b981' };
+        case 'Fasilitas':
+          return { stroke: '#d97706', fill: '#f59e0b' };
+        case 'Lindung':
+          return { stroke: '#0891b2', fill: '#06b6d4' };
+        default:
+          return { stroke: '#0369a1', fill: '#38bdf8' };
+      }
+    }
+
+    function updateInspector(title, badge, bodyHtml) {
+      document.getElementById('inspector-content').innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-skybrand-900">${title}</span>
+          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-skybrand-100 text-skybrand-700">${badge}</span>
+        </div>
+        <div class="mt-1 text-slate-700">${bodyHtml}</div>
+      `;
+    }
+
+    function renderData() {
+      const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+      const selectedCategory = document.getElementById('category-filter').value;
+
+      zoneLayerGroup.clearLayers();
+      markerLayerGroup.clearLayers();
+
+      const filteredFeatures = dataZonaGeoJSON.features.filter((feat) => {
+        const p = feat.properties;
+        const matchCat = selectedCategory === 'ALL' || p.kategori === selectedCategory;
+        const matchText =
+          !searchQuery ||
+          p.nama.toLowerCase().includes(searchQuery) ||
+          p.kategori.toLowerCase().includes(searchQuery) ||
+          p.status.toLowerCase().includes(searchQuery);
+        return matchCat && matchText;
+      });
+
+      const filteredMarkers = dataTitikLokasi.filter((pt) => {
+        const matchCat = selectedCategory === 'ALL' || pt.kategori === selectedCategory;
+        const matchText =
+          !searchQuery ||
+          pt.nama.toLowerCase().includes(searchQuery) ||
+          pt.kategori.toLowerCase().includes(searchQuery) ||
+          pt.keterangan.toLowerCase().includes(searchQuery);
+        return matchCat && matchText;
+      });
+
+      let totalHa = 0;
+      const listEl = document.getElementById('feature-list');
+      listEl.innerHTML = '';
+
+      filteredFeatures.forEach((feat) => {
+        const p = feat.properties;
+        totalHa += Number(p.luasHa || 0);
+        const colors = getCategoryColor(p.kategori);
+
+        const poly = L.geoJSON(feat, {
+          style: {
+            color: colors.stroke,
+            weight: 2,
+            fillColor: colors.fill,
+            fillOpacity: currentOpacity
+          }
+        });
+
+        poly.on('click', (e) => {
+          if (measureActive) return;
+          L.DomEvent.stopPropagation(e);
+          const detail = `
+            <div><strong>Status:</strong> ${p.status} • <strong>Luas:</strong> ${p.luasHa} Ha</div>
+            <div class="text-xs text-slate-600 mt-0.5">${p.keterangan}</div>
+          `;
+          poly.bindPopup(`<strong>${p.nama}</strong><br/>${p.kategori} (${p.luasHa} Ha)`).openPopup(e.latlng);
+          updateInspector(p.nama, p.kategori, detail);
+        });
+
+        poly.addTo(zoneLayerGroup);
+
+        const itemBtn = document.createElement('button');
+        itemBtn.type = 'button';
+        itemBtn.className =
+          'w-full text-left p-2.5 rounded-xl bg-skybrand-50/60 hover:bg-skybrand-100/80 border border-skybrand-100 transition';
+        itemBtn.innerHTML = `
+          <div class="text-xs font-bold text-skybrand-900">${p.nama}</div>
+          <div class="text-[11px] text-slate-600">${p.kategori} • ${p.luasHa} Ha</div>
+        `;
+        itemBtn.addEventListener('click', () => {
+          const bounds = poly.getBounds();
+          if (bounds.isValid()) {
+            map.fitBounds(bounds, { padding: [30, 30] });
+          }
+          updateInspector(
+            p.nama,
+            p.kategori,
+            `<div><strong>Status:</strong> ${p.status} • <strong>Luas:</strong> ${p.luasHa} Ha</div><div class="text-xs text-slate-600 mt-0.5">${p.keterangan}</div>`
+          );
+        });
+        listEl.appendChild(itemBtn);
+      });
+
+      filteredMarkers.forEach((pt) => {
+        const marker = L.circleMarker([pt.lat, pt.lng], {
+          radius: 8,
+          color: '#0c4a6e',
+          weight: 2,
+          fillColor: '#38bdf8',
+          fillOpacity: 0.95
+        });
+
+        marker.on('click', (e) => {
+          if (measureActive) return;
+          L.DomEvent.stopPropagation(e);
+          marker.bindPopup(`<strong>${pt.nama}</strong><br/>${pt.kategori}`).openPopup();
+          updateInspector(
+            pt.nama,
+            `Titik • ${pt.kategori}`,
+            `<div>${pt.keterangan}</div><div class="text-xs font-mono text-slate-500 mt-0.5">Koordinat: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}</div>`
+          );
+        });
+
+        marker.addTo(markerLayerGroup);
+
+        const ptBtn = document.createElement('button');
+        ptBtn.type = 'button';
+        ptBtn.className =
+          'w-full text-left p-2.5 rounded-xl bg-white hover:bg-skybrand-50 border border-skybrand-100 transition';
+        ptBtn.innerHTML = `
+          <div class="text-xs font-bold text-skybrand-800">${pt.nama}</div>
+          <div class="text-[11px] text-slate-500">Titik Lokasi • ${pt.kategori}</div>
+        `;
+        ptBtn.addEventListener('click', () => {
+          map.setView([pt.lat, pt.lng], 16);
+          marker.openPopup();
+          updateInspector(
+            pt.nama,
+            `Titik • ${pt.kategori}`,
+            `<div>${pt.keterangan}</div><div class="text-xs font-mono text-slate-500 mt-0.5">Koordinat: ${pt.lat.toFixed(5)}, ${pt.lng.toFixed(5)}</div>`
+          );
+        });
+        listEl.appendChild(ptBtn);
+      });
+
+      syncLayerVisibility();
+
+      document.getElementById('stat-jumlah-zona').textContent = filteredFeatures.length;
+      document.getElementById('stat-luas-ha').textContent = `${totalHa.toFixed(1)} Ha`;
+      document.getElementById('stat-jumlah-titik').textContent = filteredMarkers.length;
+      document.getElementById('result-count').textContent = filteredFeatures.length + filteredMarkers.length;
+    }
+
+    function syncLayerVisibility() {
+      const showZones = document.getElementById('toggle-zones').checked;
+      const showMarkers = document.getElementById('toggle-markers').checked;
+
+      if (showZones) {
+        if (!map.hasLayer(zoneLayerGroup)) map.addLayer(zoneLayerGroup);
+      } else {
+        if (map.hasLayer(zoneLayerGroup)) map.removeLayer(zoneLayerGroup);
+      }
+
+      if (showMarkers) {
+        if (!map.hasLayer(markerLayerGroup)) map.addLayer(markerLayerGroup);
+      } else {
+        if (map.hasLayer(markerLayerGroup)) map.removeLayer(markerLayerGroup);
+      }
+    }
+
+    // 4. INTERAKSI UI, KOORDINAT & UKUR JARAK
+    document.getElementById('search-input').addEventListener('input', renderData);
+    document.getElementById('category-filter').addEventListener('change', renderData);
+    document.getElementById('toggle-zones').addEventListener('change', syncLayerVisibility);
+    document.getElementById('toggle-markers').addEventListener('change', syncLayerVisibility);
+
+    document.getElementById('opacity-slider').addEventListener('input', (e) => {
+      const val = Number(e.target.value);
+      currentOpacity = val / 100;
+      document.getElementById('opacity-label').textContent = `${val}%`;
+      renderData();
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      map.setView(INITIAL_CENTER, INITIAL_ZOOM);
+    });
+
+    document.getElementById('btn-my-location').addEventListener('click', () => {
+      if (!navigator.geolocation) {
+        measureStatus.textContent = 'Browser perangkat ini tidak mendukung geolokasi.';
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const { latitude, longitude } = pos.coords;
+          map.setView([latitude, longitude], 16);
+          L.circleMarker([latitude, longitude], {
+            radius: 9,
+            color: '#0369a1',
+            weight: 2,
+            fillColor: '#7dd3fc',
+            fillOpacity: 0.9
+          })
+            .addTo(map)
+            .bindPopup('Posisi Anda Saat Ini')
+            .openPopup();
+        },
+        () => {
+          measureStatus.textContent = 'Tidak dapat mengakses lokasi. Pastikan izin lokasi aktif.';
+        }
+      );
+    });
+
+    map.on('mousemove', (e) => {
+      document.getElementById('coord-readout').textContent =
+        `Lat: ${e.latlng.lat.toFixed(5)} | Lng: ${e.latlng.lng.toFixed(5)}`;
+    });
+
+    let measureActive = false;
+    let measurePoints = [];
+    let measureLine = null;
+
+    const btnMeasure = document.getElementById('btn-measure');
+    const measureStatus = document.getElementById('measure-status');
+
+    btnMeasure.addEventListener('click', () => {
+      measureActive = !measureActive;
+      measurePoints = [];
+      if (measureLine) {
+        map.removeLayer(measureLine);
+        measureLine = null;
+      }
+
+      if (measureActive) {
+        btnMeasure.textContent = 'Batal Ukur';
+        btnMeasure.classList.remove('bg-skybrand-600', 'hover:bg-skybrand-700');
+        btnMeasure.classList.add('bg-amber-600', 'hover:bg-amber-700');
+        measureStatus.textContent = 'Mode ukur aktif: klik titik pertama di peta...';
+      } else {
+        btnMeasure.textContent = 'Ukur Jarak (2 Klik)';
+        btnMeasure.classList.remove('bg-amber-600', 'hover:bg-amber-700');
+        btnMeasure.classList.add('bg-skybrand-600', 'hover:bg-skybrand-700');
+        measureStatus.textContent = 'Mode normal • Klik objek untuk info';
+      }
+    });
+
+    map.on('click', (e) => {
+      if (!measureActive) return;
+      measurePoints.push(e.latlng);
+
+      if (measurePoints.length === 1) {
+        measureStatus.textContent = 'Titik 1 tersimpan • Klik titik kedua di peta...';
+      } else if (measurePoints.length === 2) {
+        const distMeters = map.distance(measurePoints[0], measurePoints[1]);
+        const distText =
+          distMeters >= 1000
+            ? `${(distMeters / 1000).toFixed(2)} km (${Math.round(distMeters)} m)`
+            : `${Math.round(distMeters)} meter`;
+
+        measureLine = L.polyline(measurePoints, {
+          color: '#0284c7',
+          weight: 3,
+          dashArray: '6, 6'
+        }).addTo(map);
+
+        measureLine.bindPopup(`Jarak lurus: <strong>${distText}</strong>`).openPopup();
+        measureStatus.textContent = `Jarak terukur: ${distText}`;
+        measurePoints = [];
+      }
+    });
+
+    function bukaLightbox(src, judul) {
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-judul').textContent = judul;
+      document.getElementById('foto-lightbox').classList.remove('hidden');
+    }
+
+    function tutupLightbox(event) {
+      if (!event || event.target.id === 'foto-lightbox') {
+        document.getElementById('foto-lightbox').classList.add('hidden');
+      }
+    }
+
+    // Logika Slider 5 Foto di Beranda (klik tombol, titik, atau swipe/drag)
+    let indexSlideAktif = 0;
+    const totalSlide = 5;
+    const sliderTrack = document.getElementById('beranda-slider-track');
+    const sliderDots = document.querySelectorAll('.slider-dot');
+
+    function updateSlider() {
+      if (!sliderTrack) return;
+      sliderTrack.style.transform = `translateX(-${indexSlideAktif * 100}%)`;
+      sliderDots.forEach((dot, idx) => {
+        dot.classList.toggle('bg-white', idx === indexSlideAktif);
+        dot.classList.toggle('w-5', idx === indexSlideAktif);
+        dot.classList.toggle('bg-white/45', idx !== indexSlideAktif);
+        dot.classList.toggle('w-2.5', idx !== indexSlideAktif);
+      });
+    }
+
+    function keSlide(idx) {
+      indexSlideAktif = (idx + totalSlide) % totalSlide;
+      updateSlider();
+    }
+
+    function geserSlide(arah) {
+      keSlide(indexSlideAktif + arah);
+    }
+
+    if (sliderTrack) {
+      let startX = 0;
+      let isDragging = false;
+
+      sliderTrack.addEventListener('touchstart', (e) => {
+        startX = e.touches[0].clientX;
+      }, { passive: true });
+
+      sliderTrack.addEventListener('touchend', (e) => {
+        const endX = e.changedTouches[0].clientX;
+        const selisih = endX - startX;
+        if (Math.abs(selisih) > 40) {
+          geserSlide(selisih < 0 ? 1 : -1);
+        }
+      }, { passive: true });
+
+      sliderTrack.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        startX = e.clientX;
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        const selisih = e.clientX - startX;
+        if (Math.abs(selisih) > 50) {
+          geserSlide(selisih < 0 ? 1 : -1);
+        }
+      });
+    }
+
+    renderData();
+  </script>
+</body>
+</html>
